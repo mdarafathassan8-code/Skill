@@ -9,18 +9,18 @@
   panel.innerHTML = `
     <header id="skill-scan-head" style="padding:12px;background:#142b25;border-bottom:1px solid #285346;display:flex;justify-content:space-between;align-items:center;cursor:move;touch-action:none">
       <b style="color:#65e6a5">SKILL MARKET SCANNER</b>
-      <button id="skill-scan-close" style="background:#263b40;color:#fff;border:0;border-radius:6px;padding:5px 8px">×</button>
+      <span style="display:flex;gap:6px">
+        <button id="skill-scan-min" style="background:#34434a;color:#fff;border:0;border-radius:6px;padding:5px 8px">−</button>
+        <button id="skill-scan-close" style="background:#263b40;color:#fff;border:0;border-radius:6px;padding:5px 8px">×</button>
+      </span>
     </header>
-    <div style="padding:12px">
+    <div id="skill-scan-body" style="padding:12px">
       <div style="display:flex;justify-content:space-between;margin-bottom:10px"><span>Scanner status</span><b style="color:#ffc66d">SETUP</b></div>
       <div style="padding:10px;background:#1b2930;border-radius:8px;line-height:1.5">
         <b>Chart adapter not connected</b><br>
         This build does not read candle OHLC data yet. No BUY/SELL signal or pattern will be fabricated.
       </div>
-      <div style="display:flex;gap:7px;margin-top:12px">
-        <button id="skill-scan-refresh" style="flex:1;padding:9px;border:0;border-radius:7px;background:#176b4b;color:white">Check chart</button>
-        <button id="skill-scan-min" style="padding:9px;border:0;border-radius:7px;background:#34434a;color:white">Minimize</button>
-      </div>
+      <button id="skill-scan-refresh" style="width:100%;margin-top:12px;padding:9px;border:0;border-radius:7px;background:#176b4b;color:white">Check chart</button>
       <small id="skill-scan-info" style="display:block;margin-top:10px;color:#a8bac1">Waiting for a supported chart-data adapter.</small>
     </div>`;
   document.body.appendChild(panel);
@@ -33,10 +33,13 @@
   };
   panel.querySelector("#skill-scan-refresh").onclick = check;
   panel.querySelector("#skill-scan-close").onclick = () => panel.remove();
-  panel.querySelector("#skill-scan-min").onclick = () => {
-    panel.innerHTML = '<button id="skill-scan-restore" style="background:#176b4b;color:white;border:0;border-radius:50%;width:54px;height:54px;font-weight:bold">SK</button>';
-    panel.style.cssText += ";width:54px;height:54px;border-radius:50%;background:#176b4b";
-    panel.querySelector("#skill-scan-restore").onclick = () => location.reload();
+  const body = panel.querySelector("#skill-scan-body");
+  const min = panel.querySelector("#skill-scan-min");
+  min.onclick = () => {
+    const hidden = body.style.display === "none";
+    body.style.display = hidden ? "block" : "none";
+    min.textContent = hidden ? "−" : "+";
+    panel.style.width = hidden ? "290px" : "190px";
   };
 
   const head = panel.querySelector("#skill-scan-head");
