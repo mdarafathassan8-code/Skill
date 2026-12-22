@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Skill Market Scanner",
-  "version": "0.1.0",
-  "description": "Visible-chart candle scanner for Quotex-style charts.",
+  "version": "0.2.0",
+  "description": "Experimental screenshot-based visual candle pattern scanner for supported chart pages.",
   "permissions": [
     "activeTab",
     "tabs"
