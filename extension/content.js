@@ -76,13 +76,13 @@
         const c=document.createElement("canvas"); c.width=im.width; c.height=im.height;
         const ctx=c.getContext("2d",{willReadFrequently:true}); ctx.drawImage(im,0,0);
         const W=c.width,H=c.height,d=ctx.getImageData(0,0,W,H).data;
-        const xs=Math.max(1,Math.floor(W/1400)),ys=Math.max(1,Math.floor(H/1000)),x0=Math.floor(W*.09),x1=Math.floor(W*.89),y0=Math.floor(H*.16),y1=Math.floor(H*.91);
-        const colAt=(x,y)=>{const k=(y*W+x)*4,R=d[k],G=d[k+1],B=d[k+2];if(G>65&&G>R*1.24&&G>B*1.1)return 1;if(R>85&&R>G*1.24&&R>B*1.1)return -1;return 0;};
+        const xs=Math.max(1,Math.floor(W/1600)),ys=Math.max(1,Math.floor(H/1200)),x0=Math.floor(W*.015),x1=Math.floor(W*.855),y0=Math.floor(H*.09),y1=Math.floor(H*.91);
+        const colAt=(x,y)=>{const k=(y*W+x)*4,R=d[k],G=d[k+1],B=d[k+2];const green=G>85&&G>R*1.35&&G>B*1.12&&G-R>35;const red=R>125&&R>G*1.45&&R>B*1.35&&R-G>55;return green?1:red?-1:0;};
         let cols=[];
         for(let x=x0;x<x1;x+=xs){let arr=[],g=0,r=0;for(let y=y0;y<y1;y+=ys){const z=colAt(x,y);if(z){arr.push(y);z===1?g++:r++;}}if(arr.length>=3)cols.push({x,ys:arr,dir:g>=r?1:-1});}
         let groups=[];for(const p of cols){let q=groups[groups.length-1];if(!q||p.x-q.right>xs*3||q.dir!==p.dir){q={left:p.x,right:p.x,points:[],dir:p.dir};groups.push(q);}q.right=p.x;q.points.push(...p.ys);}
-        groups=groups.filter(q=>q.right-q.left<W*.025&&q.points.length>=6);
-        const candles=groups.map(q=>{const sorted=q.points.sort((a,b)=>a-b),top=sorted[0],bottom=sorted[sorted.length-1],hist=new Map();for(const p of cols.filter(v=>v.x>=q.left&&v.x<=q.right))for(const y of p.ys){const b=Math.round(y/ys)*ys;hist.set(b,(hist.get(b)||0)+1);}const threshold=Math.max(1,Math.floor((q.right-q.left+1)/xs*.42));const by=[...hist].filter(v=>v[1]>=threshold).map(v=>v[0]);const bt=by.length?Math.min(...by):top,bb=by.length?Math.max(...by):bottom;return{x:(q.left+q.right)/2,top,bottom,bt,bb,body:Math.max(ys,bb-bt),upper:Math.max(0,bt-top),lower:Math.max(0,bottom-bb),dir:q.dir,range:Math.max(ys,bottom-top)};});
+        groups=groups.filter(q=>q.right-q.left<Math.max(22,W*.022)&&q.points.length>=7);
+        const candles=groups.map(q=>{const sorted=q.points.sort((a,b)=>a-b),top=sorted[0],bottom=sorted[sorted.length-1],hist=new Map();for(const p of cols.filter(v=>v.x>=q.left&&v.x<=q.right))for(const y of p.ys){const b=Math.round(y/ys)*ys;hist.set(b,(hist.get(b)||0)+1);}const threshold=Math.max(2,Math.floor((q.right-q.left+1)/xs*.48));const by=[...hist].filter(v=>v[1]>=threshold).map(v=>v[0]);const bt=by.length?Math.min(...by):top,bb=by.length?Math.max(...by):bottom;return{x:(q.left+q.right)/2,top,bottom,bt,bb,body:Math.max(ys,bb-bt),upper:Math.max(0,bt-top),lower:Math.max(0,bottom-bb),dir:q.dir,range:Math.max(ys,bottom-top)};});
         const hits=[];const add=(i,n,d)=>hits.push({i,n,d});const minBody=state.sensitivity==="Conservative"?.18:state.sensitivity==="Aggressive"?.10:.14;
         for(let i=0;i<candles.length;i++){const q=candles[i],u=q.upper/q.body,l=q.lower/q.body,b=q.body/q.range;
           if(b<minBody)add(i,"Doji",0);
