@@ -1,1 +1,0 @@
-javascript:(()=>{const u='https://cdn.jsdelivr.net/gh/mdarafathassan8-code/Skill@60fee7ab305f3408428c875601d04941a887c9ca/scanner.js';const s=document.createElement('script');s.src=u;s.onload=()=>{};s.onerror=()=>alert('Scanner script blocked by this site.');document.documentElement.appendChild(s);})();
