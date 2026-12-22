@@ -9,7 +9,9 @@ async function captureFrame() {
     const dataUrl = await chrome.tabs.captureVisibleTab(undefined, { format: "png" });
     await chrome.tabs.sendMessage(activeTabId, { type: "SKILL_FRAME", dataUrl });
   } catch (e) {
-    console.warn("Skill Scanner capture failed:", e && e.message);
+    const message = e && e.message ? e.message : "Unknown capture error";
+    console.warn("Skill Scanner capture failed:", message);
+    if (activeTabId !== null) chrome.tabs.sendMessage(activeTabId, { type: "SKILL_ERROR", message }).catch(() => {});
   } finally {
     busy = false;
   }
