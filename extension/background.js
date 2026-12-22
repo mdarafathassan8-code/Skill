@@ -1,0 +1,4 @@
+let activeTabId=null, timer=null;
+async function shot(){if(activeTabId==null)return;try{const dataUrl=await chrome.tabs.captureVisibleTab(undefined,{format:"png"});await chrome.tabs.sendMessage(activeTabId,{type:"SKILL_FRAME",dataUrl});}catch(e){console.warn("Skill capture:",e.message);}}
+chrome.runtime.onMessage.addListener((m,s,reply)=>{if(m.type==="SKILL_START"){activeTabId=s.tab?.id??m.tabId;if(timer)clearInterval(timer);shot();timer=setInterval(shot,1800);reply({ok:true});}if(m.type==="SKILL_STOP"){if(timer)clearInterval(timer);timer=null;activeTabId=null;if(s.tab?.id)chrome.tabs.sendMessage(s.tab.id,{type:"SKILL_CLEAR"}).catch(()=>{});reply({ok:true});}return true;});
+chrome.tabs.onRemoved.addListener(id=>{if(id===activeTabId){if(timer)clearInterval(timer);timer=null;activeTabId=null;}});
