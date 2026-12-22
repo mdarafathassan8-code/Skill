@@ -104,7 +104,7 @@
   }
 
   chrome.runtime.onMessage.addListener(m=>{
-    if(m.type==="SKILL_FRAME"){ if(state.running)analyse(m.dataUrl); }
+    if(m.type==="SKILL_FRAME"){ state.running=true; analyse(m.dataUrl); }
     if(m.type==="SKILL_STOPPED"){state.running=false;updateStatus("■ Scan stopped");}
   });
   buildPanel();
