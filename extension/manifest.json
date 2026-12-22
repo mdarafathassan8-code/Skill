@@ -1,35 +1,14 @@
 {
-  "manifest_version": 3,
-  "name": "Skill Market Scanner",
-  "version": "0.2.0",
-  "description": "Experimental screenshot-based visual candle pattern scanner for supported chart pages.",
-  "permissions": [
-    "activeTab",
-    "tabs"
-  ],
-  "host_permissions": [
-    "https://market-qx.info/*",
-    "https://qxbroker.com/*",
-    "https://quotex-partner.com/*"
-  ],
-  "background": {
-    "service_worker": "background.js"
-  },
-  "action": {
-    "default_title": "Skill Market Scanner",
-    "default_popup": "popup.html"
-  },
-  "content_scripts": [
-    {
-      "matches": [
-        "https://market-qx.info/*",
-        "https://qxbroker.com/*",
-        "https://quotex-partner.com/*"
-      ],
-      "js": [
-        "content.js"
-      ],
-      "run_at": "document_idle"
-    }
-  ]
+  "manifest_version": 2,
+  "name": "Skill Market Scanner Premium",
+  "version": "1.0.0",
+  "description": "Premium floating visual candle scanner for supported chart pages.",
+  "permissions": ["activeTab", "tabs", "https://market-qx.info/*", "https://qxbroker.com/*", "https://quotex-partner.com/*"],
+  "background": { "scripts": ["background.js"], "persistent": true },
+  "browser_action": { "default_title": "Skill Scanner", "default_popup": "popup.html" },
+  "content_scripts": [{
+    "matches": ["https://market-qx.info/*", "https://qxbroker.com/*", "https://quotex-partner.com/*"],
+    "js": ["content.js"],
+    "run_at": "document_idle"
+  }]
 }
