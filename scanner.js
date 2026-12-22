@@ -46,19 +46,93 @@ function scan(){
  }else{
   const canv=[...document.querySelectorAll("canvas")].filter(x=>{const r=x.getBoundingClientRect();return r.width>250&&r.height>130&&r.bottom>0&&r.top<innerHeight;}).sort((a,b)=>b.width*b.height-a.width*a.height);
   let cv=null;for(const x of canv){try{x.getContext("2d",{willReadFrequently:true}).getImageData(0,0,2,2);cv=x;break;}catch(e){}}
-  if(!cv){$("#sk-status").textContent=canv.length?"CANVAS BLOCKED":"NO CHART CANVAS";$("#sk-detail").textContent="চার্ট Canvas পড়া বন্ধ। আগে Share Chart Tab চাপুন এবং বর্তমান ট্যাবটি নির্বাচন করে Share দিন।";$("#sk-log").textContent="Bookmarklet সরাসরি cross-origin canvas পড়তে পারে না; tab screen capture অনুমতি প্রয়োজন।";return;}
+  if(!cv){$("#sk-status").textContent=canv.length?"CANVAS BLOCKED":"NO CHART CANVAS";$("#sk-detail").textContent="আগে Share Chart Tab চাপুন এবং চার্ট ট্যাবটি শেয়ার করুন।";$("#sk-log").textContent="চার্টের ছবি পাওয়া যায়নি; কোনো অনুমানভিত্তিক সিগন্যাল দেখানো হয়নি।";return;}
   src=cv;const r=cv.getBoundingClientRect();sw=cv.width;sh=cv.height;scaleX=r.width/sw;scaleY=r.height/sh;offsetX=r.left;offsetY=r.top;
  }
  try{
-  const data=src.getContext("2d",{willReadFrequently:true}).getImageData(0,0,sw,sh).data,sx=Math.max(1,Math.floor(sw/1000)),sy=Math.max(1,Math.floor(sh/700)),cols=[];
-  for(let x=0;x<sw;x+=sx){let min=sh,max=0,g=0,rn=0,total=0;for(let y=Math.floor(sh*.08);y<Math.floor(sh*.92);y+=sy){const p=(y*sw+x)*4,R=data[p],G=data[p+1],B=data[p+2],a=data[p+3];if(a<100)continue;const green=G>65&&G>R*1.28&&G>B*1.12,red=R>90&&R>G*1.28&&R>B*1.12;if(green||red){min=Math.min(min,y);max=Math.max(max,y);green?g++:rn++;total++;}}if(total>=3)cols.push({x,min,max,g,rn,total});}
-  const groups=[];for(const q of cols){let z=groups[groups.length-1];if(!z||q.x-z.last>sx*4){z={x:q.x,last:q.x,min:q.min,max:q.max,g:q.g,rn:q.rn,total:q.total};groups.push(z);}else{z.last=q.x;z.min=Math.min(z.min,q.min);z.max=Math.max(z.max,q.max);z.g+=q.g;z.rn+=q.rn;z.total+=q.total;}}
-  const candles=groups.filter(z=>z.max-z.min>sh*.006&&z.last-z.x<sw*.035);
-  if(candles.length<4){$("#sk-status").textContent="NO CANDLES FOUND";$("#sk-detail").textContent="শেয়ার করা দৃশ্যে যথেষ্ট ক্যান্ডেল-রঙ পাওয়া যায়নি। চার্টটি দৃশ্যমান রাখুন।";return;}
-  candles.forEach(q=>{const bullish=q.g>=q.rn,x=offsetX+((q.x+q.last)/2)*scaleX,y=offsetY+q.min*scaleY,tag=document.createElement("div");tag.textContent=bullish?"▲":"▼";tag.title="Visual candle-colour estimate only; not a named candlestick pattern";tag.style.cssText="position:fixed;left:"+x+"px;top:"+Math.max(offsetY,y-17)+"px;transform:translateX(-50%);font:bold 12px Arial;color:"+(bullish?"#23e58a":"#ff5c62")+";text-shadow:0 1px 3px #000;pointer-events:none";marks.appendChild(tag);});
-  $("#sk-status").textContent="VISUAL CAPTURE ACTIVE";$("#sk-detail").textContent="স্ক্রিনশট থেকে "+candles.length+"টি candle-like shape দেখা গেছে। এগুলো শুধু রঙভিত্তিক মার্কার—Hammer/Engulfing বা OHLC pattern নিশ্চিত নয়।";
-  $("#sk-log").textContent="Tab capture সফল। ক্যান্ডেলের রঙভিত্তিক মার্কার বসানো হয়েছে; named pattern শনাক্তকরণ এখনো চালু নয়।";
- }catch(e){$("#sk-status").textContent="CAPTURE READ ERROR";$("#sk-detail").textContent="শেয়ার করা ফ্রেম পড়া যায়নি: "+e.message;}
+  const data=src.getContext("2d",{willReadFrequently:true}).getImageData(0,0,sw,sh).data;
+  const rgb=(x,y)=>{const p=(Math.max(0,Math.min(sh-1,y))*sw+Math.max(0,Math.min(sw-1,x)))*4;return [data[p],data[p+1],data[p+2],data[p+3]]};
+  const classify=(x,y)=>{const [R,G,B,A]=rgb(x,y);if(A<100)return 0;if(G>65&&G>R*1.25&&G>B*1.12)return 1;if(R>90&&R>G*1.25&&R>B*1.12)return -1;return 0;};
+  const step=Math.max(1,Math.floor(sw/1200)),yStep=Math.max(1,Math.floor(sh/900)),x0=Math.floor(sw*.07),x1=Math.floor(sw*.88),y0=Math.floor(sh*.12),y1=Math.floor(sh*.94);
+  let runs=[];
+  for(let x=x0;x<x1;x+=step){
+   let y=y0;
+   while(y<y1){
+    const col=classify(x,y);if(!col){y+=yStep;continue;}
+    let top=y,bot=y,ct=0,yy=y;
+    while(yy<y1&&classify(x,yy)===col){bot=yy;ct++;yy+=yStep;}
+    if(ct>=2&&bot-top>=Math.max(3,sh*.004))runs.push({x,top,bot,col});
+    y=Math.max(yy,y+yStep);
+   }
+  }
+  // Merge vertical body runs seen across neighboring columns into individual candle bodies.
+  let bodies=[];
+  runs.sort((a,b)=>a.x-b.x||a.top-b.top);
+  for(const r of runs){
+   let hit=null;
+   for(let j=bodies.length-1;j>=0;j--){const q=bodies[j];if(r.x-q.right>step*3)break;if(q.col===r.col&&Math.abs((q.top+q.bot)/2-(r.top+r.bot)/2)<Math.max(5,sh*.025)&&r.x<=q.right+step*3){hit=q;break;}}
+   if(hit){hit.left=Math.min(hit.left,r.x);hit.right=Math.max(hit.right,r.x);hit.top=Math.min(hit.top,r.top);hit.bot=Math.max(hit.bot,r.bot);hit.samples++;}
+   else bodies.push({left:r.x,right:r.x,top:r.top,bot:r.bot,col:r.col,samples:1});
+  }
+  bodies=bodies.filter(q=>q.samples>=2&&q.right-q.left<sw*.035&&q.bot-q.top>sh*.004).sort((a,b)=>a.left-b.left);
+  // Estimate each wick by searching same-colour pixels just above/below the body.
+  const candles=[];
+  for(const q of bodies){
+   const cx=Math.round((q.left+q.right)/2),bodyH=q.bot-q.top+1;
+   let hi=q.top,lo=q.bot,found=0;
+   for(let y=q.top-yStep;y>=y0;y-=yStep){let ok=0;for(let dx=-Math.max(1,Math.floor((q.right-q.left)/2));dx<=Math.max(1,Math.floor((q.right-q.left)/2));dx++)if(classify(cx+dx,y)===q.col)ok++;if(ok){hi=y;found++;}else if(found>1)break;}
+   found=0;
+   for(let y=q.bot+yStep;y<y1;y+=yStep){let ok=0;for(let dx=-Math.max(1,Math.floor((q.right-q.left)/2));dx<=Math.max(1,Math.floor((q.right-q.left)/2));dx++)if(classify(cx+dx,y)===q.col)ok++;if(ok){lo=y;found++;}else if(found>1)break;}
+   const upper=q.top-hi,lower=lo-q.bot;
+   candles.push({x:cx,left:q.left,right:q.right,top:hi,bottom:lo,bodyTop:q.top,bodyBottom:q.bot,body:bodyH,upper,lower,col:q.col,range:lo-hi});
+  }
+  if(candles.length<5){$("#sk-status").textContent="CANDLES NOT CLEAR";$("#sk-detail").textContent="স্ক্রিনশটে পর্যাপ্ত আলাদা ক্যান্ডেল শনাক্ত হয়নি। চার্ট জুম/দৃশ্যমানতা ঠিক করে আবার Scan করুন।";$("#sk-log").textContent="Detected candle bodies: "+candles.length+"; কোনো অনুমানভিত্তিক নাম দেখানো হয়নি.";return;}
+  const signals=[];
+  const add=(i,name,side)=>signals.push({i,name,side});
+  const bodyFrac=c=>c.body/Math.max(1,c.range),bull=c=>c.col===1;
+  for(let i=0;i<candles.length;i++){
+   const c=candles[i],bf=bodyFrac(c),up=c.upper/Math.max(1,c.body),dn=c.lower/Math.max(1,c.body);
+   if(bf<.12)add(i,"Doji","neutral");
+   if(dn>=c.body*2.1&&up<Math.max(3,c.body*.7)&&bf<.48)add(i,"Hammer",bull(c)?"bull":"bear");
+   if(up>=c.body*2.1&&dn<Math.max(3,c.body*.7)&&bf<.48)add(i,bull(c)?"Inverted Hammer":"Shooting Star",bull(c)?"bull":"bear");
+   if(bf>.88&&up< c.body*.12&&dn<c.body*.12)add(i,"Marubozu",bull(c)?"bull":"bear");
+   if(i>0){
+    const p=candles[i-1],pTop=Math.min(p.bodyTop,p.bodyBottom),pBot=Math.max(p.bodyTop,p.bodyBottom),cTop=Math.min(c.bodyTop,c.bodyBottom),cBot=Math.max(c.bodyTop,c.bodyBottom);
+    if(bull(c)&&!bull(p)&&cTop<=pTop&&cBot>=pBot)add(i,"Bullish Engulfing","bull");
+    if(!bull(c)&&bull(p)&&cTop<=pTop&&cBot>=pBot)add(i,"Bearish Engulfing","bear");
+    if(c.top>=p.top&&c.bottom<=p.bottom)add(i,"Inside Bar",bull(c)?"bull":"bear");
+    if(c.top<=p.top&&c.bottom>=p.bottom)add(i,"Outside Bar",bull(c)?"bull":"bear");
+    if(Math.abs(c.top-p.top)<Math.max(3,sh*.006))add(i,"Tweezer Top","bear");
+    if(Math.abs(c.bottom-p.bottom)<Math.max(3,sh*.006))add(i,"Tweezer Bottom","bull");
+   }
+   if(i>=2){
+    const a=candles[i-2],m=candles[i-1],prev=candles[i-2];
+    const midA=(a.bodyTop+a.bodyBottom)/2,midC=(c.bodyTop+c.bodyBottom)/2;
+    if(!bull(a)&&bodyFrac(m)<.35&&bull(c)&&midC<midA)add(i,"Morning Star","bull");
+    if(bull(a)&&bodyFrac(m)<.35&&!bull(c)&&midC>midA)add(i,"Evening Star","bear");
+    if(bull(a)&&bull(m)&&bull(c)&&m.body>=a.body*.7&&c.body>=m.body*.7)add(i,"Three White Soldiers","bull");
+    if(!bull(a)&&!bull(m)&&!bull(c)&&m.body>=a.body*.7&&c.body>=m.body*.7)add(i,"Three Black Crows","bear");
+   }
+  }
+  // Basic visible swing structure labels; avoid printing labels for unconfirmed non-price indicators.
+  const pivots=[];
+  for(let i=2;i<candles.length-2;i++){
+   const q=candles[i],near=candles.slice(i-2,i+3);
+   if(q.top===Math.min(...near.map(z=>z.top)))pivots.push({i,kind:"H",v:q.top});
+   if(q.bottom===Math.max(...near.map(z=>z.bottom)))pivots.push({i,kind:"L",v:q.bottom});
+  }
+  let lastH=null,lastL=null;
+  for(const p of pivots){if(p.kind==="H"){if(lastH)add(p.i,p.v<lastH.v?"LH":"HH",p.v<lastH.v?"bear":"bull");lastH=p;}else{if(lastL)add(p.i,p.v>lastL.v?"HL":"LL",p.v>lastL.v?"bull":"bear");lastL=p;}}
+  const unique=[];const seen=new Set();
+  for(const s of signals){const k=s.i+"|"+s.name;if(!seen.has(k)){seen.add(k);unique.push(s);}}
+  unique.forEach(s=>{
+   const q=candles[s.i],x=offsetX+q.x*scaleX,y=offsetY+(s.side==="bull"?q.bottom+5:s.side==="bear"?q.top-20:q.top-12)*scaleY;
+   const tag=document.createElement("div");tag.textContent=s.name;tag.style.cssText="position:fixed;left:"+x+"px;top:"+Math.max(0,y)+"px;transform:translateX(-50%);padding:2px 4px;border-radius:4px;background:#101820e8;color:"+(s.side==="bull"?"#46ed9b":s.side==="bear"?"#ff7777":"#ffe08a")+";font:bold 10px Arial;white-space:nowrap;border:1px solid currentColor;pointer-events:none";marks.appendChild(tag);
+  });
+  $("#sk-status").textContent="VISUAL CANDLE SCAN";
+  $("#sk-detail").textContent=candles.length+"টি ক্যান্ডেল পড়া হয়েছে; "+unique.length+"টি সম্ভাব্য প্যাটার্ন/সুইং লেবেল পাওয়া গেছে।";
+  $("#sk-log").textContent="দৃশ্যমান Body ও Wick থেকে ক্যান্ডেল প্যাটার্ন এবং swing labels খোঁজা হয়েছে। RSI/MACD/Volume/Fibonacci/SMC-এর মতো তথ্য ছবিতে যথেষ্ট না থাকলে সেগুলো দেখানো হবে না।";
+ }catch(e){$("#sk-status").textContent="IMAGE ANALYSIS ERROR";$("#sk-detail").textContent="স্ক্রিনশট বিশ্লেষণ করা যায়নি: "+e.message;}
 }
 $("#sk-share").onclick=enableCapture;
 $("#sk-start").onclick=()=>{running=true;scan();clearInterval(scanTimer);scanTimer=setInterval(()=>{if(running)scan();},2500);};$("#sk-stop").onclick=()=>{running=false;clearInterval(scanTimer);clearMarks();$("#sk-status").textContent="STOPPED";$("#sk-log").textContent="Visual scanning stopped.";};$("#sk-refresh").onclick=()=>running?scan():($("#sk-log").textContent="Start Scan first.");
