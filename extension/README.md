@@ -1,16 +1,24 @@
-# Skill Market Scanner (Chrome Extension MVP)
+# Skill Market Scanner — Chrome Extension (Experimental)
 
-This extension captures screenshots of the active tab after the user presses **Start scan**, then looks for green/red candle-like pixel groups and places approximate labels over the visible chart.
+## What it does
+- Runs only after you press **START LIVE SCAN** in the extension popup.
+- Uses Chrome's `captureVisibleTab` permission to take a screenshot of the active tab periodically.
+- Analyzes visible colored candle-like shapes in the screenshot and overlays possible labels such as Doji, Hammer, Shooting Star, Engulfing, Inside/Outside Bar, Tweezer, Morning/Evening Star and basic three-candle patterns.
+- **STOP & CLEAR** stops capture and removes labels.
 
-## Install (desktop Chrome/Edge)
-1. Download the repository ZIP from GitHub and extract it.
-2. Open `chrome://extensions`.
-3. Turn on **Developer mode**.
-4. Choose **Load unpacked** and select the `extension` folder.
-5. Open a supported chart page, click the extension icon, then **Start scan**.
+## Install on desktop Chrome
+1. Download the repository ZIP: https://github.com/mdarafathassan8-code/Skill/archive/refs/heads/main.zip
+2. Extract the ZIP.
+3. Open `chrome://extensions` in desktop Chrome.
+4. Turn on **Developer mode**.
+5. Click **Load unpacked**.
+6. Select the extracted `Skill-main/extension` folder (the folder containing `manifest.json`).
+7. Open `https://market-qx.info` and load the chart.
+8. Click the puzzle-piece icon, pin **Skill Market Scanner**, click its icon, then **START LIVE SCAN**.
 
 ## Important limitations
-- This MVP labels approximate green/red candle-like groups only. It does not yet verify OHLC, identify Hammer/Engulfing/BOS/SMC, or produce trading signals.
-- Browser screenshot capture is user-initiated and runs while the extension is active.
-- Standard Chrome on Android does not support installing unpacked Chrome extensions. Use desktop Chrome/Edge, or an Android browser that explicitly supports extensions; compatibility may vary.
-- Never treat these visual labels as trading advice.
+- This is an experimental visual prototype. It estimates candle bodies/wicks from screenshots; it does not read the platform's private feed or exact OHLC.
+- Some chart themes, zoom levels, overlays, or fast movement can cause missed or false detections.
+- It does not yet reliably implement all 11 requested categories, full Market Structure, BOS/CHoCH, SMC, support/resistance, or alerts.
+- Labels are educational estimates only, not trade recommendations. Test on demo mode first.
+- Desktop Chrome/Edge is required for this unpacked extension. Standard Chrome on Android does not install unpacked extensions.
