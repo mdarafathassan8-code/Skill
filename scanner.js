@@ -1,61 +1,32 @@
 (() => {
-  const ID = "skill-market-scanner-panel";
-  const old = document.getElementById(ID);
-  if (old) { old.remove(); return; }
-
-  const panel = document.createElement("section");
-  panel.id = ID;
-  panel.style.cssText = "position:fixed;z-index:2147483647;top:90px;right:16px;width:290px;max-width:calc(100vw - 24px);background:#101820;color:#eaf2f5;border:1px solid #2b4653;border-radius:12px;box-shadow:0 10px 35px #0008;font:13px Arial,sans-serif;overflow:hidden";
-  panel.innerHTML = `
-    <header id="skill-scan-head" style="padding:12px;background:#142b25;border-bottom:1px solid #285346;display:flex;justify-content:space-between;align-items:center;cursor:move;touch-action:none">
-      <b style="color:#65e6a5">SKILL MARKET SCANNER</b>
-      <span style="display:flex;gap:6px">
-        <button id="skill-scan-min" style="background:#34434a;color:#fff;border:0;border-radius:6px;padding:5px 8px">−</button>
-        <button id="skill-scan-close" style="background:#263b40;color:#fff;border:0;border-radius:6px;padding:5px 8px">×</button>
-      </span>
-    </header>
-    <div id="skill-scan-body" style="padding:12px">
-      <div style="display:flex;justify-content:space-between;margin-bottom:10px"><span>Scanner status</span><b style="color:#ffc66d">SETUP</b></div>
-      <div style="padding:10px;background:#1b2930;border-radius:8px;line-height:1.5">
-        <b>Chart adapter not connected</b><br>
-        This build does not read candle OHLC data yet. No BUY/SELL signal or pattern will be fabricated.
-      </div>
-      <button id="skill-scan-refresh" style="width:100%;margin-top:12px;padding:9px;border:0;border-radius:7px;background:#176b4b;color:white">Check chart</button>
-      <small id="skill-scan-info" style="display:block;margin-top:10px;color:#a8bac1">Waiting for a supported chart-data adapter.</small>
-    </div>`;
-  document.body.appendChild(panel);
-
-  const info = panel.querySelector("#skill-scan-info");
-  const check = () => {
-    const canvases = document.querySelectorAll("canvas").length;
-    const svgs = document.querySelectorAll("svg").length;
-    info.textContent = "Page elements found: " + canvases + " canvas, " + svgs + " SVG. These do not provide verified OHLC data.";
-  };
-  panel.querySelector("#skill-scan-refresh").onclick = check;
-  panel.querySelector("#skill-scan-close").onclick = () => panel.remove();
-  const body = panel.querySelector("#skill-scan-body");
-  const min = panel.querySelector("#skill-scan-min");
-  min.onclick = () => {
-    const hidden = body.style.display === "none";
-    body.style.display = hidden ? "block" : "none";
-    min.textContent = hidden ? "−" : "+";
-    panel.style.width = hidden ? "290px" : "190px";
-  };
-
-  const head = panel.querySelector("#skill-scan-head");
-  let sx=0, sy=0, ox=0, oy=0, moving=false;
-  head.addEventListener("pointerdown", e => {
-    if (e.target.closest("button")) return;
-    moving=true; sx=e.clientX; sy=e.clientY;
-    const r=panel.getBoundingClientRect(); ox=r.left; oy=r.top;
-    head.setPointerCapture(e.pointerId);
-  });
-  head.addEventListener("pointermove", e => {
-    if (!moving) return;
-    panel.style.left=Math.max(0,ox+e.clientX-sx)+"px";
-    panel.style.top=Math.max(0,oy+e.clientY-sy)+"px";
-    panel.style.right="auto";
-  });
-  head.addEventListener("pointerup", () => moving=false);
-  check();
+const KEY="__SKILL_MARKET_SCANNER__";
+if(window[KEY]){window[KEY].remove();delete window[KEY];return;}
+const cats=[
+["Market Structure","HH, HL, LH, LL, BOS, CHoCH, MSS, Uptrend, Downtrend, Sideways, Range"],
+["Support & Resistance","Support, Resistance, Strong/Minor S/R, Horizontal/Dynamic S/R, Zones, PDH, PDL, PWH, PWL"],
+["Breakout & Breakdown","Bull/Bear Breakout, Breakdown, Fakeout, False Breakout, Retest, Confirmation, Failure, Bull/Bear Trap, Range/Momentum Breakout"],
+["Candlestick Patterns","Doji, Hammer, Inverted Hammer, Shooting Star, Bull/Bear Engulfing, Morning/Evening Star, Three Soldiers/Crows, Pin Bar, Inside/Outside Bar, Marubozu, Tweezer"],
+["SMC","Order Block, Bull/Bear OB, FVG, Imbalance, Liquidity Zone/Sweep, BSL, SSL, Inducement, Mitigation/Breaker Block, Premium/Discount, EQH, EQL"],
+["Technical Indicators","RSI, MACD, EMA20/50/200, SMA, Bollinger Bands, Stochastic, ATR, ADX, VWAP, Ichimoku"],
+["Volume Analysis","Volume Spike/Breakout, Buying/Selling Pressure, Volume Divergence, Accumulation, Distribution, Volume Confirmation"],
+["Divergence","Regular/Hidden Bullish/Bearish, RSI Divergence, MACD Divergence"],
+["Fibonacci","Retracement, Extension, 0.236, 0.382, 0.500, 0.618, 0.786, Golden Zone"],
+["Risk & Trade Setup","Entry, Stop Loss, Take Profit, Risk-to-Reward, Position Sizing, Risk %, Trailing SL, Break-even, Reversal Point, Invalidation"],
+["Market Conditions","High/Low Volatility, Consolidation, Bull/Bear Momentum, Overbought/Oversold, News Volatility, Sessions, Price Rejection"]];
+const panel=document.createElement("aside");panel.id="skill-market-scanner";
+panel.style.cssText="position:fixed;z-index:2147483647;top:70px;right:12px;width:340px;max-width:calc(100vw - 20px);max-height:calc(100vh - 90px);overflow:auto;background:#101820;color:#eaf2f5;border:1px solid #36515a;border-radius:13px;box-shadow:0 12px 40px #0009;font:13px/1.4 Arial,sans-serif";
+const style=document.createElement("style");style.textContent="#skill-market-scanner button{cursor:pointer;border:0;border-radius:7px;padding:7px 9px;background:#263b43;color:#eef}#skill-market-scanner .primary{background:#08794e}#skill-market-scanner .muted{color:#a9bbc2}#skill-market-scanner details{border-top:1px solid #263941;padding:8px 0}#skill-market-scanner summary{cursor:pointer;font-weight:bold}#skill-market-scanner label{display:inline-flex;gap:6px;align-items:center;margin:5px}#skill-market-scanner input{accent-color:#23c982}";
+panel.innerHTML='<header id="sk-head" style="position:sticky;top:0;background:#142b25;padding:11px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #315747;z-index:2;touch-action:none;cursor:move"><b style="color:#6df0ad">SKILL MARKET SCANNER</b><span><button id="sk-min">Minimize</button> <button id="sk-close">×</button></span></header><main id="sk-main" style="padding:10px"><div style="background:#1c3038;padding:8px;border-radius:7px;display:flex;justify-content:space-between"><b>Data status</b><b id="sk-status" style="color:#ffc66d">WAITING FOR OHLC</b></div><p id="sk-detail" class="muted">Actual candle data not verified. No signals will be fabricated.</p><div style="display:flex;gap:5px;margin:8px 0"><button class="primary" id="sk-start">Start Scan</button><button id="sk-stop">Stop</button><button id="sk-refresh">Refresh Scan</button></div><b>Display Mode</b><div id="sk-modes" style="display:flex;gap:4px;margin:7px 0;flex-wrap:wrap"></div><div><label><input type="checkbox" id="sk-dir" checked>Direction</label><label><input type="checkbox" id="sk-mark" checked>Chart Markings</label><label><input type="checkbox" id="sk-alert">Instant Alerts</label></div><label>Sensitivity <select id="sk-sens"><option>Low</option><option selected>Medium</option><option>High</option></select></label><div style="margin:8px 0"><button id="sk-all">Enable All</button> <button id="sk-none">Disable All</button> <button id="sk-open">Expand Categories</button></div><section id="sk-cats"></section><div style="background:#1c3038;padding:8px;border-radius:7px;margin-top:8px"><b>Analysis / Data Quality</b><p id="sk-log" class="muted">No verified candles available.</p></div></main>';
+document.body.appendChild(style);document.body.appendChild(panel);
+const $=s=>panel.querySelector(s);let running=false,min=false,mode="FULL";
+["FULL","ZONES","SWINGS","BARS","LIST"].forEach(m=>{const b=document.createElement("button");b.textContent=m;b.onclick=()=>{mode=m;paint();};$("#sk-modes").appendChild(b);});
+function paint(){$("#sk-modes").querySelectorAll("button").forEach(b=>b.style.background=b.textContent===mode?"#08794e":"#263b43");}
+const box=$("#sk-cats");cats.forEach((c,i)=>{const d=document.createElement("details");d.open=true;const s=document.createElement("summary");const l=document.createElement("label");const cb=document.createElement("input");cb.type="checkbox";cb.checked=true;cb.dataset.cat=i;l.appendChild(cb);l.appendChild(document.createTextNode(c[0]));s.appendChild(l);d.appendChild(s);const p=document.createElement("p");p.className="muted";p.style.margin="5px 0 0 24px";p.textContent=c[1];d.appendChild(p);box.appendChild(d);});
+function scan(){const n=document.querySelectorAll("canvas").length,v=document.querySelectorAll("svg").length;$("#sk-status").textContent="DATA NOT VERIFIED";$("#sk-detail").textContent="Detected "+n+" canvas and "+v+" SVG elements. These are not verified OHLC candles; analysis and chart markings are paused to avoid false signals." ;$("#sk-log").textContent="Scanner UI active. Candle feed, timeframe, volume and confidence unavailable. Platform candle adapter still required.";}
+$("#sk-start").onclick=()=>{running=true;scan();};$("#sk-stop").onclick=()=>{running=false;$("#sk-status").textContent="STOPPED";$("#sk-log").textContent="Scanning stopped. Existing chart untouched.";};$("#sk-refresh").onclick=()=>running?scan():($("#sk-log").textContent="Start Scan first.");
+$("#sk-all").onclick=()=>box.querySelectorAll("input").forEach(x=>x.checked=true);$("#sk-none").onclick=()=>box.querySelectorAll("input").forEach(x=>x.checked=false);$("#sk-open").onclick=()=>box.querySelectorAll("details").forEach(x=>x.open=true);
+$("#sk-close").onclick=()=>{panel.remove();style.remove();delete window[KEY];};
+$("#sk-min").onclick=()=>{min=!min;$("#sk-main").style.display=min?"none":"block";$("#sk-min").textContent=min?"Restore":"Minimize";panel.style.width=min?"190px":"340px";};
+const h=$("#sk-head");let drag=false,sx=0,sy=0,ox=0,oy=0;h.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;drag=true;sx=e.clientX;sy=e.clientY;const r=panel.getBoundingClientRect();ox=r.left;oy=r.top;h.setPointerCapture(e.pointerId);});h.addEventListener("pointermove",e=>{if(!drag)return;panel.style.left=Math.max(0,ox+e.clientX-sx)+"px";panel.style.top=Math.max(0,oy+e.clientY-sy)+"px";panel.style.right="auto";});h.addEventListener("pointerup",()=>drag=false);
+paint();window[KEY]=panel;
 })();
