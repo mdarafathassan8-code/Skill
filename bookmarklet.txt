@@ -1,0 +1,1 @@
+javascript:(()=>{const u='https://raw.githubusercontent.com/mdarafathassan8-code/Skill/main/scanner.js';const s=document.createElement('script');s.src=u+'?v='+Date.now();s.onload=()=>console.log('Skill Scanner loaded');s.onerror=()=>alert('Scanner load failed. Check the GitHub raw file URL.');document.documentElement.appendChild(s)})();
