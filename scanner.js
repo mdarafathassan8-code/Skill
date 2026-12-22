@@ -1,6 +1,6 @@
 (() => {
 const KEY="__SKILL_MARKET_SCANNER__";
-if(window[KEY]){window[KEY].remove();delete window[KEY];return;}
+if(window[KEY]){window[KEY].__skCleanup?.();window[KEY].remove();delete window[KEY];return;}
 const cats=[
 ["Market Structure","HH, HL, LH, LL, BOS, CHoCH, MSS, Uptrend, Downtrend, Sideways, Range"],
 ["Support & Resistance","Support, Resistance, Strong/Minor S/R, Horizontal/Dynamic S/R, Zones, PDH, PDL, PWH, PWL"],
@@ -44,5 +44,5 @@ $("#sk-all").onclick=()=>box.querySelectorAll("input").forEach(x=>x.checked=true
 $("#sk-close").onclick=()=>{running=false;clearInterval(scanTimer);clearMarks();marks.remove();panel.remove();style.remove();delete window[KEY];};
 $("#sk-min").onclick=()=>{min=!min;$("#sk-main").style.display=min?"none":"block";$("#sk-min").textContent=min?"Restore":"Minimize";panel.style.width=min?"190px":"340px";};
 const h=$("#sk-head");let drag=false,sx=0,sy=0,ox=0,oy=0;h.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;drag=true;sx=e.clientX;sy=e.clientY;const r=panel.getBoundingClientRect();ox=r.left;oy=r.top;h.setPointerCapture(e.pointerId);});h.addEventListener("pointermove",e=>{if(!drag)return;panel.style.left=Math.max(0,ox+e.clientX-sx)+"px";panel.style.top=Math.max(0,oy+e.clientY-sy)+"px";panel.style.right="auto";});h.addEventListener("pointerup",()=>drag=false);
-paint();window[KEY]=panel;
+paint();panel.__skCleanup=()=>{running=false;clearInterval(scanTimer);clearMarks();marks.remove();};window[KEY]=panel;
 })();
