@@ -1,0 +1,35 @@
+{
+  "manifest_version": 3,
+  "name": "Skill Market Scanner",
+  "version": "0.1.0",
+  "description": "Visible-chart candle scanner for Quotex-style charts.",
+  "permissions": [
+    "activeTab",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://market-qx.info/*",
+    "https://qxbroker.com/*",
+    "https://quotex-partner.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Skill Market Scanner",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://market-qx.info/*",
+        "https://qxbroker.com/*",
+        "https://quotex-partner.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
