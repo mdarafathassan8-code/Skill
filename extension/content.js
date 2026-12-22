@@ -56,6 +56,12 @@
   }
 
   function updateStatus(s) { if(statusEl) statusEl.textContent = s; }
+  function addStructure(candles) {
+    if(candles.length<7)return[]; const highs=[],lows=[];
+    for(let i=2;i<candles.length-2;i++){const q=candles[i];if(q.top<candles[i-1].top&&q.top<candles[i-2].top&&q.top<=candles[i+1].top&&q.top<=candles[i+2].top)highs.push({i,y:q.top});if(q.bottom>candles[i-1].bottom&&q.bottom>candles[i-2].bottom&&q.bottom>=candles[i+1].bottom&&q.bottom>=candles[i+2].bottom)lows.push({i,y:q.bottom});}
+    const marks=[];for(let j=1;j<highs.length;j++)marks.push({i:highs[j].i,name:highs[j].y<highs[j-1].y?"HH":"LH",dir:0,y:highs[j].y});for(let j=1;j<lows.length;j++)marks.push({i:lows[j].i,name:lows[j].y>lows[j-1].y?"HL":"LL",dir:0,y:lows[j].y});
+    let trend="range",lastHigh=highs[highs.length-1],lastLow=lows[lows.length-1];for(let i=0;i<candles.length;i++){const q=candles[i];if(lastHigh&&i>lastHigh.i&&q.top<lastHigh.y){marks.push({i,name:trend==="down"?"BOS":"CHoCH",dir:-1,y:q.top});trend="down";lastHigh=null;}if(lastLow&&i>lastLow.i&&q.bottom>lastLow.y){marks.push({i,name:trend==="up"?"BOS":"CHoCH",dir:1,y:q.bottom});trend="up";lastLow=null;}}return marks;
+  }
   function startScan() { buildPanel(); state.running=true; updateStatus("● Live scan running"); chrome.runtime.sendMessage({type:"SKILL_START"}).catch(()=>updateStatus("Capture API unavailable in this browser")); }
   function stopScan() { state.running=false; chrome.runtime.sendMessage({type:"SKILL_STOP"}).catch(()=>{}); if(markerLayer)markerLayer.replaceChildren(); updateStatus("■ Scan stopped"); }
 
@@ -93,10 +99,10 @@
           if(i>=2){const a=candles[i-2],m=candles[i-1];if(a.dir===-1&&m.body/m.range<.4&&q.dir===1&&q.bt<=(a.bt+a.bb)/2)add(i,"Morning Star",1);if(a.dir===1&&m.body/m.range<.4&&q.dir===-1&&q.bb>=(a.bt+a.bb)/2)add(i,"Evening Star",-1);if(a.dir===1&&m.dir===1&&q.dir===1)add(i,"Three White Soldiers",1);if(a.dir===-1&&m.dir===-1&&q.dir===-1)add(i,"Three Black Crows",-1);}
         }
         const unique=[...new Map(hits.map(h=>[h.i+"|"+h.n,h])).values()];
-        markerLayer.replaceChildren(); const sx=innerWidth/W,sy=innerHeight/H;
-        unique.forEach(h=>{const q=candles[h.i],el=document.createElement("div");el.textContent=h.n;const color=h.d===1?"#55f0a3":h.d===-1?"#ff8b91":"#ffe29a";el.style.cssText="position:fixed;left:"+(q.x*sx)+"px;top:"+Math.max(3,(h.d===1?q.bottom+4:q.top-19)*sy)+"px;transform:translateX(-50%);padding:3px 5px;border-radius:5px;background:#07130fee;border:1px solid "+color+";color:"+color+";font:bold 10px Arial;white-space:nowrap";markerLayer.appendChild(el);addLog(h.n,h.d);});
-        state.scans++;state.patterns+=unique.length;scanEl.textContent=state.scans;countEl.textContent=state.patterns;
-        updateStatus("● Scan complete · "+candles.length+" candles · "+unique.length+" possible patterns");
+        const structure=addStructure(candles); markerLayer.replaceChildren(); const sx=innerWidth/W,sy=innerHeight/H;
+        unique.concat(structure).forEach(h=>{const q=candles[h.i];if(!q)return;const el=document.createElement("div");el.textContent=h.n;const color=h.d===1?"#55f0a3":h.d===-1?"#ff8b91":"#ffe29a";const yy=h.y!==undefined?h.y:(h.d===1?q.bottom+4:q.top-19);el.style.cssText="position:fixed;left:"+(q.x*sx)+"px;top:"+Math.max(3,yy*sy)+"px;transform:translateX(-50%);padding:3px 5px;border-radius:5px;background:#07130fee;border:1px solid "+color+";color:"+color+";font:bold 10px Arial;white-space:nowrap";markerLayer.appendChild(el);addLog(h.n,h.d);});
+        state.scans++;state.patterns+=unique.length+structure.length;scanEl.textContent=state.scans;countEl.textContent=state.patterns;
+        updateStatus("● Scan complete · "+candles.length+" candles · "+(unique.length+structure.length)+" labels");
       } catch(e){updateStatus("Could not read chart image");}
     };
     im.onerror=()=>updateStatus("Screenshot could not be loaded");
@@ -106,6 +112,7 @@
   chrome.runtime.onMessage.addListener(m=>{
     if(m.type==="SKILL_FRAME"){ state.running=true; analyse(m.dataUrl); }
     if(m.type==="SKILL_STOPPED"){state.running=false;updateStatus("■ Scan stopped");}
+    if(m.type==="SKILL_ERROR"){state.running=false;updateStatus("Capture failed: "+m.message);}
   });
   buildPanel();
 })();
